@@ -1,0 +1,463 @@
+{
+  "info": {
+    "name": "Assignment 7 - API Testing (httpbin) - 20 Test Cases",
+    "_postman_id": "7f33d77b-9bb8-4f9c-9bda-2a1e5f1f1a11",
+    "description": "SE-2328 Assignment 7. 20 API test cases on https://httpbin.org covering positive, negative, edge/boundary, and rate simulation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://httpbin.org" },
+    { "key": "token", "value": "mytoken123" }
+  ],
+  "item": [
+    {
+      "name": "Positive",
+      "item": [
+        {
+          "name": "TC-01 GET /get basic",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/get", "host": ["{{baseUrl}}"], "path": ["get"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has url field', () => pm.expect(j).to.have.property('url'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-02 GET /json structure",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/json", "host": ["{{baseUrl}}"], "path": ["json"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has slideshow.title', () => pm.expect(j.slideshow).to.have.property('title'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-03 GET /status/204 no content",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/status/204", "host": ["{{baseUrl}}"], "path": ["status", "204"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 204', () => pm.response.to.have.status(204));"] }
+            }
+          ]
+        },
+        {
+          "name": "TC-04 POST /post JSON + headers",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Gulzhan\",\n  \"role\": \"student\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Echo json.name', () => pm.expect(j.json.name).to.eql('Gulzhan'));",
+                  "pm.test('Content-Type echoed', () => pm.expect(j.headers['Content-Type']).to.include('application/json'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-05 POST /post correct Accept header",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"a\":1}" },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has headers', () => pm.expect(j).to.have.property('headers'));",
+                  "pm.test('Has json', () => pm.expect(j).to.have.property('json'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-06 PUT /put update payload",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"status\":\"updated\"}" },
+            "url": { "raw": "{{baseUrl}}/put", "host": ["{{baseUrl}}"], "path": ["put"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Echo json.status', () => pm.expect(j.json.status).to.eql('updated'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-07 GET /bearer auth success",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/bearer", "host": ["{{baseUrl}}"], "path": ["bearer"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('authenticated true', () => pm.expect(j.authenticated).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Negative",
+      "item": [
+        {
+          "name": "TC-08 GET /bearer missing token -> 401",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/bearer", "host": ["{{baseUrl}}"], "path": ["bearer"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] }
+            }
+          ]
+        },
+        {
+          "name": "TC-09 Invalid endpoint path -> 404",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/not-real-endpoint-xyz",
+              "host": ["{{baseUrl}}"],
+              "path": ["not-real-endpoint-xyz"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"] }
+            }
+          ]
+        },
+        {
+          "name": "TC-10 Unsupported method (TRACE) (expected 405 or 404)",
+          "request": {
+            "method": "TRACE",
+            "url": { "raw": "{{baseUrl}}/get", "host": ["{{baseUrl}}"], "path": ["get"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404 or 405', () => pm.expect([404,405]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-11 POST invalid JSON (broken payload) -> json null",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{bad json" },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('json is null', () => pm.expect(j.json).to.eql(null));",
+                  "pm.test('data contains raw', () => pm.expect(j.data).to.include('{bad json'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-12 Wrong Content-Type text/plain with JSON-like body -> json null",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "text/plain" }],
+            "body": { "mode": "raw", "raw": "{\"x\":1}" },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('json is null', () => pm.expect(j.json).to.eql(null));",
+                  "pm.test('data preserved', () => pm.expect(j.data).to.include('\"x\":1'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-13 Invalid data type example (age as string) (echo check)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"age\":\"not_a_number\"}" },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Echo age as string', () => pm.expect(j.json.age).to.eql('not_a_number'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Edge & Boundary + Rate",
+      "item": [
+        {
+          "name": "TC-14 POST empty JSON {}",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Echo empty object', () => pm.expect(j.json).to.eql({}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-15 POST empty body (no payload)",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('data empty', () => pm.expect(j.data).to.eql(''));",
+                  "pm.test('json null', () => pm.expect(j.json).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-16 POST very large payload (~100KB)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"{{bigData}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const size = 100000;",
+                  "pm.collectionVariables.set('bigData', 'A'.repeat(size));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Echo json exists', () => pm.expect(j).to.have.property('json'));",
+                  "pm.test('Length >= 100000', () => pm.expect((j.json.data || '').length).to.be.at.least(100000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-17 Unexpected but valid values",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"score\":-1,\"name\":\"\",\"tags\":[\"\",\" \",\"A\"]}"
+            },
+            "url": { "raw": "{{baseUrl}}/post", "host": ["{{baseUrl}}"], "path": ["post"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Echo negative score', () => pm.expect(j.json.score).to.eql(-1));",
+                  "pm.test('Echo empty name', () => pm.expect(j.json.name).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-18 Many query params (50 params) /get",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/get?{{manyParams}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["get"],
+              "query": [{ "key": "{{manyParams}}", "value": "" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "let parts = [];",
+                  "for (let i=1;i<=50;i++){ parts.push(`p${i}=${i}`); }",
+                  "pm.collectionVariables.set('manyParams', parts.join('&'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Has args', () => pm.expect(j).to.have.property('args'));",
+                  "pm.test('p50 exists', () => pm.expect(j.args).to.have.property('p50'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-19 Delay endpoint /delay/3",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/delay/3", "host": ["{{baseUrl}}"], "path": ["delay", "3"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "TC-20 Rate simulation: 20 rapid GET /get in Collection Runner",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/get", "host": ["{{baseUrl}}"], "path": ["get"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Optional: explicit 429 example /status/429",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/status/429", "host": ["{{baseUrl}}"], "path": ["status", "429"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 429', () => pm.response.to.have.status(429));"] }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
